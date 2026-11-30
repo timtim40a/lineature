@@ -191,6 +191,40 @@
         #reset_settings:hover {
             background: #dddddd;
         }
+        /* Phones and tablets (no hover): the panel spans the top of the screen. It slides down when
+           opened and up when closed, and can be dragged upwards to close (js/settings.js); the bar
+           at its bottom edge hints at that. It scrolls if it's taller than the screen. */
+        @media (hover: none) {
+            #customisation_panel {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                margin: 0;
+                max-width: none;
+                max-height: 100vh;
+                max-height: 100dvh; /* excludes the browser's toolbars where supported */
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                grid-template-columns: auto 1fr;
+                border-top: none;
+                border-left: none;
+                border-right: none;
+                border-radius: 0 0 var(--ui-radius) var(--ui-radius);
+                z-index: 2; /* above the burger button, which it covers while open */
+            }
+            #customisation_panel::after {
+                content: "";
+                grid-column: 1 / -1;
+                justify-self: center;
+                width: 3em;
+                height: 4px;
+                margin-top: 1vh;
+                border-radius: 2px;
+                background: var(--ui-text);
+                opacity: 0.4;
+            }
+        }
 
         /* intro sequence, run by playIntro in js/main.js once the page has painted:
            #intro (a darkened cover with the name) fades out and is removed, then the reader text fades in.

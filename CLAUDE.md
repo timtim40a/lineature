@@ -72,6 +72,7 @@ Before any book is opened, `main.js` loads a welcome message (`WELCOME_TEXT`) as
 - **Input handling.** Number inputs are parsed and clamped to the input's `min` / `max`; empty or half-typed values are ignored.
 - **Width-changing settings need no extra call.** Font, size, weight and spacing change the span widths, and the `ResizeObserver` in `display.js` re-measures and keeps the reading position.
 - **Saving.** Values are saved to `localStorage` under `lineature.settings`, and only known keys of the right type are restored. All storage access is in `try/catch`.
+- **Touch devices.** Under `@media (hover: none)` the panel is full-width at the top of the screen. It slides down to open and up to close, and dragging it upwards closes it (`enableSwipeToClose`). The drag uses touch events, not pointer events, so a swipe can be left to the browser when the panel needs to scroll instead.
 - **Uploaded fonts.** These are registered with `FontFace` under the name `LineatureCustomFont<n>` and only last for the session. A saved family with that prefix falls back to the default on the next visit.
 - **Don't style spans or `#track` directly.** Spans are recreated constantly, and the track's `transform` is rewritten every frame. Add a variable on `#reader` instead.
 
