@@ -225,6 +225,25 @@
                 opacity: 0.4;
             }
         }
+        /* Touch devices in landscape: four columns (label, input, label, input), so two settings share
+           each line and the panel stays short. Each setting spans two columns as its own subgrid;
+           the heading, the pull bar and Reset still span the whole width. */
+        @media (hover: none) and (orientation: landscape) {
+            #customisation_panel {
+                grid-template-columns: auto 1fr auto 1fr;
+            }
+            #customisation_panel > div {
+                grid-column: span 2;
+            }
+            /* stripes follow the lines of two settings rather than each setting */
+            #customisation_panel > div:nth-of-type(odd) {
+                background: none;
+            }
+            #customisation_panel > div:nth-of-type(4n + 1),
+            #customisation_panel > div:nth-of-type(4n + 2) {
+                background: var(--ui-tint-20);
+            }
+        }
 
         /* intro sequence, run by playIntro in js/main.js once the page has painted:
            #intro (a darkened cover with the name) fades out and is removed, then the reader text fades in.
