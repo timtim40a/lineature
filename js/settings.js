@@ -1,7 +1,8 @@
 // Reader customisation: font, size, spacing, colours and the paragraph separator.
 //
 // Every setting is listed in SETTINGS. Most become a CSS custom property on the reader element
-// (index.html uses them with var()); the rest call a function. Any element with
+// (or on <html> with onRoot: true, for variables used outside the reader; index.html uses them
+// with var()); the rest call a function, and a setting can do both. Any element with
 // data-setting="<key>" inside the settings container is bound to that setting automatically,
 // so adding a control is: add an entry here + add an input with that data-setting.
 // Values are saved to localStorage and restored on the next visit.
@@ -14,27 +15,43 @@ import { setParagraphSeparator } from "./display.js";
 const STORAGE_KEY = "lineature.settings";
 const CUSTOM_FONT_PREFIX = "LineatureCustomFont"; // font-family names given to uploaded fonts
 
+// onRoot: set on <html> rather than the reader, because the whole page uses it (the settings bar and
+// panel share the reader's font and colours); CSS variables only inherit downwards
 const SETTINGS = {
-    fontFamily:         { default: "serif",   cssVar: "--reader-font-family" },
+    fontFamily:         { default: "serif",   cssVar: "--reader-font-family", onRoot: true },
     fontSize:           { default: 32,        cssVar: "--reader-font-size", unit: "px", number: true },
     fontWeight:         { default: 400,       cssVar: "--reader-font-weight", number: true },
     letterSpacing:      { default: 0,         cssVar: "--reader-letter-spacing", unit: "em", number: true },
     wordSpacing:        { default: 0,         cssVar: "--reader-word-spacing", unit: "em", number: true },
-    textColor:          { default: "#000000", cssVar: "--reader-color" },
-    backgroundColor:    { default: "#ffffff", cssVar: "--reader-bg" },
+    textColor:          { default: "#000000", cssVar: "--reader-color", onRoot: true },
+    backgroundColor:    { default: "#ffffff", cssVar: "--reader-bg", onRoot: true, apply: setColorScheme },
     paragraphSeparator: { default: "  ¶  ",   apply: setParagraphSeparator },
 };
+
+// Native controls (number inputs, dropdowns) are drawn by the browser; color-scheme makes them
+// light or dark to match the background instead of staying white on a dark page
+function setColorScheme(background) {
+    const match = /^#([0-9a-f]{6})$/i.exec(background);
+    if (!match) return;
+    const n = parseInt(match[1], 16);
+    const brightness = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+    document.documentElement.style.colorScheme = brightness < 0.5 ? "dark" : "light";
+}
 
 let reader = null;
 let values = {};
 const inputs = new Map(); // setting key -> bound input element
 let customFontCount = 0;
+let fontFile = null; // the (hidden) font file input, opened by the [data-font-upload] option
 
 // reader: the element the CSS variables are set on
 // container: the element holding the [data-setting] inputs
-// fontFileInput / resetButton: optional
-export function initSettings({ reader: readerEl, container, fontFileInput, resetButton }) {
+// fontFileInput / resetButton / toggleButton: optional; toggleButton shows and hides the container.
+// fontFileInput is opened by an <option data-font-upload> in the font <select>
+export function initSettings({ reader: readerEl, container, fontFileInput, resetButton, toggleButton }) {
     reader = readerEl;
+    fontFile = fontFileInput ?? null;
+    if (!fontFile) container.querySelector("[data-font-upload]")?.remove(); // nothing for it to open
     values = { ...getDefaults(), ...loadSaved() };
 
     for (const input of container.querySelectorAll("[data-setting]")) {
@@ -54,6 +71,21 @@ export function initSettings({ reader: readerEl, container, fontFileInput, reset
 
     fontFileInput?.addEventListener("change", () => loadCustomFont(fontFileInput));
     resetButton?.addEventListener("click", resetSettings);
+    if (toggleButton) {
+        const setOpen = (open) => {
+            container.hidden = !open;
+            toggleButton.setAttribute("aria-expanded", String(open));
+        };
+        toggleButton.addEventListener("click", () => setOpen(container.hidden));
+
+        // pressing anywhere outside the panel closes it; the toggle button is left to its own handler,
+        // otherwise this would close the panel and the button's click would reopen it straight away
+        document.addEventListener("pointerdown", (event) => {
+            if (container.hidden) return;
+            if (container.contains(event.target) || toggleButton.contains(event.target)) return;
+            setOpen(false);
+        });
+    }
 }
 
 export function getSetting(key) {
@@ -79,6 +111,14 @@ export function resetSettings() {
 }
 
 function handleInput(key, input) {
+    // "Upload your own font…" is an action, not a value: put the selection back and open the file picker.
+    // If a font is chosen, loadCustomFont selects it; if the picker is cancelled, nothing changes.
+    if (input.selectedOptions?.[0]?.hasAttribute("data-font-upload")) {
+        writeInput(key);
+        fontFile?.click();
+        return;
+    }
+
     let value = input.value;
     if (SETTINGS[key].number) {
         value = parseFloat(value);
@@ -94,7 +134,10 @@ function handleInput(key, input) {
 function applySetting(key) {
     const def = SETTINGS[key];
     const value = values[key];
-    if (def.cssVar) reader.style.setProperty(def.cssVar, def.unit ? `${value}${def.unit}` : String(value));
+    if (def.cssVar) {
+        const target = def.onRoot ? document.documentElement : reader;
+        target.style.setProperty(def.cssVar, def.unit ? `${value}${def.unit}` : String(value));
+    }
     if (def.apply) def.apply(value);
 }
 
@@ -162,6 +205,10 @@ async function loadCustomFont(fileInput) {
 
     const value = `"${family}", serif`;
     const select = inputs.get("fontFamily");
-    if (select?.tagName === "SELECT") select.add(new Option(`${file.name} (uploaded)`, value));
+    if (select?.tagName === "SELECT") {
+        // above the "Upload your own font…" option, so that one stays last
+        select.add(new Option(`${file.name} (uploaded)`, value), select.querySelector("[data-font-upload]"));
+    }
     setSetting("fontFamily", value);
+    fileInput.value = ""; // so picking the same file again still fires "change"
 }
