@@ -87,6 +87,31 @@
             border: none;
             border-top: var(--ui-border);
         }
+        /* Burger menu: only on devices that can't hover (phones, tablets), where the hover fade-in above
+           can't work. The button opens and closes the bar (js/controls.js); while closed, the bar is
+           also made untappable, so taps near the bottom don't hit invisible controls. */
+        #menu_button {
+            display: none;
+        }
+        @media (hover: none) {
+            #menu_button {
+                display: block;
+                position: fixed;
+                top: 1vh;
+                right: 1vh;
+                z-index: 1;
+                min-width: 44px; /* comfortable touch target */
+                min-height: 44px;
+                font-size: 1.5rem;
+                background: var(--ui-tint-10);
+            }
+            #settings_wrapper:not(.open) {
+                visibility: hidden;
+            }
+            #settings_wrapper.open {
+                opacity: 1;
+            }
+        }
 
         #settings {
             display: flex;
@@ -198,6 +223,8 @@
 </head>
 <body>
     <div id="intro" aria-hidden="true">Lineature</div>
+    <!-- burger menu for touch devices: opens the settings bar (hidden on devices that can hover) -->
+    <button type="button" id="menu_button" aria-controls="settings_wrapper" aria-expanded="false" aria-label="Menu" title="Menu">&#x2630;&#xFE0E;</button>
     
     <!-- every [data-setting] input is bound by js/settings.js; values are saved between visits -->
     <!-- opened and closed by #customisation_button -->

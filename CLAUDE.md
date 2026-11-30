@@ -25,7 +25,7 @@ There is no bundler, so the browser resolves imports itself:
 Dependencies only point downward in this list, and there are no circular imports:
 
 - `main.js`: the entry point. It connects the page elements to the modules and opens the chosen book (`openBook`).
-- `controls.js`: the play/pause button, spacebar, speed input and space gap input.
+- `controls.js`: the play/pause button, spacebar, speed input and space gap input, plus the burger menu that opens the settings bar on devices that can't hover (CSS shows the button only under `@media (hover: none)`).
 - `settings.js`: reader customisation (see below).
 - `drag.js`: pointer dragging on the reader.
 - `display.js`: the scrolling display. It renders chunks into the track, runs the animation loop, and handles play/pause and jumps (`loadChunk`, `goToChapter`).

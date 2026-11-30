@@ -1,9 +1,12 @@
-// Page controls: play/pause button, spacebar, speed input, space gap input.
+// Page controls: play/pause button, spacebar, speed input, space gap input, and the burger menu.
 
 import { setSpaceGap } from "./chunks.js";
 import { onPlayStateChange, togglePlayPause, setScrollSpeed, refreshDisplay } from "./display.js";
 
-export function initControls({ playPauseButton, speedInput, spaceGapInput }) {
+// menuButton / menuBar: optional; the burger button and the settings bar it opens
+export function initControls({ playPauseButton, speedInput, spaceGapInput, menuButton, menuBar }) {
+    if (menuButton && menuBar) initMenu(menuButton, menuBar);
+
     // play/pause button; its label follows the playback state (also when the book ends)
     playPauseButton.addEventListener("click", togglePlayPause);
     // shown as a symbol; U+FE0E asks for the plain text glyph rather than a coloured emoji
@@ -37,4 +40,22 @@ export function initControls({ playPauseButton, speedInput, spaceGapInput }) {
     };
     spaceGapInput.addEventListener("input", applySpaceGap);
     applySpaceGap();
+}
+
+// Burger menu: the button toggles the "open" class on the bar. CSS only shows the button, and only
+// uses the class, on devices that can't hover; elsewhere the bar still fades in on hover.
+// Pressing anywhere outside the bar closes it; the button is left to its own handler, otherwise
+// this would close the bar and the button's click would reopen it straight away.
+function initMenu(button, bar) {
+    const setOpen = (open) => {
+        bar.classList.toggle("open", open);
+        button.setAttribute("aria-expanded", String(open));
+    };
+    button.addEventListener("click", () => setOpen(!bar.classList.contains("open")));
+
+    document.addEventListener("pointerdown", (event) => {
+        if (!bar.classList.contains("open")) return;
+        if (bar.contains(event.target) || button.contains(event.target)) return;
+        setOpen(false);
+    });
 }

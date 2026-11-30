@@ -23,6 +23,8 @@ initControls({
     playPauseButton: document.getElementById("play_pause"),
     speedInput: document.getElementById("speed"),
     spaceGapInput: document.getElementById("space_gap"),
+    menuButton: document.getElementById("menu_button"),
+    menuBar: document.getElementById("settings_wrapper"),
 });
 
 document.getElementById("file_submit").addEventListener("click", openBook);
