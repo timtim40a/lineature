@@ -29,8 +29,7 @@ document.getElementById("file_submit").addEventListener("click", openBook);
 
 // Shown, already scrolling, until a book is opened. Each "\n" becomes the paragraph separator.
 const WELCOME_TEXT = [
-    "                            Lineature                            ",
-    "A reader that shows a book as one line of text moving past you.",
+    "Lineature is a reader that shows any book as one line of text.",
     "To start reading, move the mouse to the bottom of the screen, choose an EPUB file and press Submit.",
     "Press Play or the spacebar to start and stop the text, and change the speed in characters per second.",
     "Drag the text left to skip ahead or right to go back.",
@@ -39,7 +38,33 @@ const WELCOME_TEXT = [
 
 setBook(buildBookFromText([{ id: "welcome", text: WELCOME_TEXT }]));
 loadChunk(0);
-startScrolling();
+playIntro().then(startScrolling);
+
+// The intro sequence (timings and styles are in index.html): fade the #intro cover out and remove it,
+// then fade the reader text in. Starts only after the first frame has painted, so no part of the
+// fade is spent while the page is still loading.
+async function playIntro() {
+    await nextFrame();
+    await nextFrame(); // the second callback runs after the first frame has been painted
+
+    const intro = document.getElementById("intro");
+    if (intro) {
+        await runTransition(intro, () => intro.classList.add("faded"));
+        intro.remove();
+    }
+    await runTransition(reader, () => reader.classList.remove("before-intro"));
+}
+
+function nextFrame() {
+    return new Promise(requestAnimationFrame);
+}
+
+// Makes a style change and waits for the CSS transitions it starts on el to finish.
+// Resolves straight away if there are none (e.g. the element has no transition set).
+async function runTransition(el, change) {
+    change();
+    await Promise.allSettled(el.getAnimations().map(a => a.finished));
+}
 
 async function openBook(event) {
     event.preventDefault();

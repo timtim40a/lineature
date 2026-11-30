@@ -27,6 +27,7 @@
             touch-action: pan-y;
             user-select: none;
             -webkit-user-select: none;
+            transition: opacity 600ms ease-in-out; /* the fade-in after the intro */
         }
         #settings_wrapper:hover{
             opacity: initial;
@@ -84,9 +85,38 @@
         #customisation_panel[hidden] {
             display: none;
         }
+
+        /* intro sequence, run by playIntro in js/main.js once the page has painted:
+           #intro (a darkened cover with the name) fades out and is removed, then the reader text fades in.
+           These are transitions started from JS rather than CSS animations, because an animation's clock
+           starts while the page is still loading, which eats the start of the fade. */
+        #intro {
+            position: fixed;
+            inset: 0;
+            z-index: 2; /* above the settings bar and the customisation panel */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.85);
+            color: #ffffff;
+            font-family: serif;
+            font-size: clamp(2rem, 10vw, 6rem);
+            letter-spacing: 0.1em;
+            transition: opacity 1s ease-in-out 1s; /* fade length, easing, how long the cover is held first */
+        }
+        #intro.faded {
+            opacity: 0;
+        }
+        /* the reader text stays hidden until the intro has gone (opacity keeps the layout, so it can be measured) */
+        #reader.before-intro {
+            opacity: 0;
+        }
+        /* no prefers-reduced-motion override: these are fades, not movement, and Windows reports
+           reduced motion whenever its "Animation effects" setting is off */
     </style>
 </head>
 <body>
+    <div id="intro" aria-hidden="true">Lineature</div>
     
     <!-- every [data-setting] input is bound by js/settings.js; values are saved between visits -->
     <!-- opened and closed by #customisation_button -->
@@ -132,7 +162,7 @@
         
         <button type="button" id="reset_settings">Reset</button>
     </div>
-    <div id="reader">
+    <div id="reader" class="before-intro">
         <div id="track"></div>
     </div>
     <div id="settings_wrapper">
