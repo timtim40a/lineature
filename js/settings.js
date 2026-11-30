@@ -31,12 +31,16 @@ let reader = null;
 let values = {};
 const inputs = new Map(); // setting key -> bound input element
 let customFontCount = 0;
+let fontFile = null; // the (hidden) font file input, opened by the [data-font-upload] option
 
 // reader: the element the CSS variables are set on
 // container: the element holding the [data-setting] inputs
-// fontFileInput / resetButton / toggleButton: optional; toggleButton shows and hides the container
+// fontFileInput / resetButton / toggleButton: optional; toggleButton shows and hides the container.
+// fontFileInput is opened by an <option data-font-upload> in the font <select>
 export function initSettings({ reader: readerEl, container, fontFileInput, resetButton, toggleButton }) {
     reader = readerEl;
+    fontFile = fontFileInput ?? null;
+    if (!fontFile) container.querySelector("[data-font-upload]")?.remove(); // nothing for it to open
     values = { ...getDefaults(), ...loadSaved() };
 
     for (const input of container.querySelectorAll("[data-setting]")) {
@@ -96,6 +100,14 @@ export function resetSettings() {
 }
 
 function handleInput(key, input) {
+    // "Upload your own font…" is an action, not a value: put the selection back and open the file picker.
+    // If a font is chosen, loadCustomFont selects it; if the picker is cancelled, nothing changes.
+    if (input.selectedOptions?.[0]?.hasAttribute("data-font-upload")) {
+        writeInput(key);
+        fontFile?.click();
+        return;
+    }
+
     let value = input.value;
     if (SETTINGS[key].number) {
         value = parseFloat(value);
@@ -182,6 +194,10 @@ async function loadCustomFont(fileInput) {
 
     const value = `"${family}", serif`;
     const select = inputs.get("fontFamily");
-    if (select?.tagName === "SELECT") select.add(new Option(`${file.name} (uploaded)`, value));
+    if (select?.tagName === "SELECT") {
+        // above the "Upload your own font…" option, so that one stays last
+        select.add(new Option(`${file.name} (uploaded)`, value), select.querySelector("[data-font-upload]"));
+    }
     setSetting("fontFamily", value);
+    fileInput.value = ""; // so picking the same file again still fires "change"
 }
