@@ -72,11 +72,27 @@ export function initSettings({ reader: readerEl, container, fontFileInput, reset
     fontFileInput?.addEventListener("change", () => loadCustomFont(fontFileInput));
     resetButton?.addEventListener("click", resetSettings);
     if (toggleButton) {
-        const setOpen = (open) => {
-            container.hidden = !open;
+        // On touch layouts the panel slides down to open and up to close; elsewhere it just appears.
+        // from: where a close starts, e.g. partway up after a swipe.
+        const setOpen = (open, from = "0px") => {
             toggleButton.setAttribute("aria-expanded", String(open));
+            if (open) {
+                if (!container.hidden) return;
+                container.hidden = false;
+                if (isTouchLayout()) slideVertically(container, "-100%", "0px");
+            } else if (!container.hidden) {
+                if (!isTouchLayout()) {
+                    container.hidden = true;
+                    return;
+                }
+                slideVertically(container, from, "-100%").then(() => {
+                    // unless it was reopened during the slide
+                    if (toggleButton.getAttribute("aria-expanded") === "false") container.hidden = true;
+                });
+            }
         };
         toggleButton.addEventListener("click", () => setOpen(container.hidden));
+        enableSwipeToClose(container, (offset) => setOpen(false, `${offset}px`));
 
         // pressing anywhere outside the panel closes it; the toggle button is left to its own handler,
         // otherwise this would close the panel and the button's click would reopen it straight away
@@ -86,6 +102,83 @@ export function initSettings({ reader: readerEl, container, fontFileInput, reset
             setOpen(false);
         });
     }
+}
+
+// ---------- the panel on touch devices ----------
+
+// Phones and tablets (no hover): index.html makes the panel full-width at the top of the screen
+const touchLayout = window.matchMedia?.("(hover: none)");
+const isTouchLayout = () => touchLayout?.matches ?? false;
+
+const SLIDE_MS = 200;
+const SWIPE_START_PX = 10; // movement before a touch counts as a swipe in some direction
+
+// Animates el's vertical offset; resolves when done (or cancelled)
+function slideVertically(el, from, to) {
+    el.style.transform = ""; // the animation takes over from any drag offset
+    const animation = el.animate(
+        [{ transform: `translateY(${from})` }, { transform: `translateY(${to})` }],
+        { duration: SLIDE_MS, easing: "ease-out" },
+    );
+    return animation.finished.catch(() => {});
+}
+
+// Dragging the panel upwards moves it with the finger; letting go far enough up closes it
+// (close(offsetPx) is called), otherwise it springs back.
+// Uses touch events rather than pointer events so each swipe can be claimed or left alone once it
+// starts: an upward swipe moves the panel only if the panel is scrolled to its bottom (or doesn't
+// scroll); otherwise, and for sideways or downward swipes, the browser scrolls as normal.
+function enableSwipeToClose(panel, close) {
+    let startX = 0;
+    let startY = 0;
+    let tracking = false; // a touch that might become a swipe
+    let dragging = false; // the touch is moving the panel
+    let offset = 0;       // px the panel is moved up (negative)
+
+    panel.addEventListener("touchstart", (event) => {
+        tracking = isTouchLayout() && event.touches.length === 1
+            && !event.target.closest("input, select, textarea"); // text fields and dropdowns work normally
+        dragging = false;
+        offset = 0;
+        if (tracking) {
+            startX = event.touches[0].clientX;
+            startY = event.touches[0].clientY;
+        }
+    }, { passive: true });
+
+    panel.addEventListener("touchmove", (event) => {
+        if (!tracking) return;
+        const dx = event.touches[0].clientX - startX;
+        const dy = event.touches[0].clientY - startY;
+
+        if (!dragging) {
+            if (Math.abs(dx) < SWIPE_START_PX && Math.abs(dy) < SWIPE_START_PX) return; // not a swipe yet
+            const upwards = dy < 0 && Math.abs(dy) > Math.abs(dx);
+            const atBottom = panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 1;
+            if (!upwards || !atBottom || !event.cancelable) {
+                tracking = false; // leave this one to the browser
+                return;
+            }
+            dragging = true;
+        }
+
+        event.preventDefault(); // the panel moves instead of the page scrolling
+        offset = Math.min(0, dy);
+        panel.style.transform = `translateY(${offset}px)`;
+    }, { passive: false });
+
+    const end = () => {
+        if (!dragging) {
+            tracking = false;
+            return;
+        }
+        tracking = dragging = false;
+        // far enough: a quarter of the panel's height, at most 80px
+        if (-offset > Math.min(80, panel.offsetHeight / 4)) close(offset);
+        else slideVertically(panel, `${offset}px`, "0px");
+    };
+    panel.addEventListener("touchend", end);
+    panel.addEventListener("touchcancel", end);
 }
 
 export function getSetting(key) {

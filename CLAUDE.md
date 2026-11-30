@@ -25,7 +25,7 @@ There is no bundler, so the browser resolves imports itself:
 Dependencies only point downward in this list, and there are no circular imports:
 
 - `main.js`: the entry point. It connects the page elements to the modules and opens the chosen book (`openBook`).
-- `controls.js`: the play/pause button, spacebar, speed input and space gap input.
+- `controls.js`: the play/pause button, spacebar, speed input and space gap input, plus the burger menu that opens the settings bar on devices that can't hover (CSS shows the button only under `@media (hover: none)`).
 - `settings.js`: reader customisation (see below).
 - `drag.js`: pointer dragging on the reader.
 - `display.js`: the scrolling display. It renders chunks into the track, runs the animation loop, and handles play/pause and jumps (`loadChunk`, `goToChapter`).
@@ -62,7 +62,7 @@ Before any book is opened, `main.js` loads a welcome message (`WELCOME_TEXT`) as
 - **Changes to the text itself** (`spaceGap`, the paragraph separator) need `refreshDisplay()`, which redraws at the same reading position. `setParagraphSeparator` already calls it.
 - **Playback.** `startScrolling()` / `stopScrolling()` / `togglePlayPause()` control the animation. `onPlayStateChange(fn)` is how the UI learns about state changes, including stopping at the end of the book; `controls.js` uses it to set the button's label.
 - **Moving.** `scrollByPx(dx)` moves the text by `dx` px and returns `false` at either end of the book; dragging uses it. Every jump must go through `loadChunk(n, fraction)` or `goToChapter(i)`, which rebuild the track. `goToNextChunk` / `goToPrevChunk` in `chunks.js` only update the variables and don't move the display.
-- **Dragging** (`drag.js`). Dragging left goes forward and dragging right rewinds. While dragging, `scrollFrame` keeps running but doesn't auto-scroll, so playback stays "playing" and resumes on release without a jump. `#reader` has `touch-action: pan-y` so horizontal touch drags reach the script, and `user-select: none` so dragging doesn't select text.
+- **Dragging** (`drag.js`). Dragging left goes forward and dragging right rewinds. While dragging, `scrollFrame` keeps running but doesn't auto-scroll, so playback stays "playing" and resumes on release without a jump. Touch drags have momentum: the release speed (over the last 100ms) carries on as a glide that slows exponentially, through `scrollByPx`, with auto-scroll held until it ends; touching anywhere stops it. Mouse drags have none. `#reader` has `touch-action: pan-y` so horizontal touch drags reach the script, and `user-select: none` so dragging doesn't select text.
 - **Newlines.** Each `\n` is shown as the paragraph separator, and `.chunk` uses `white-space: pre` so runs of spaces (separators and `spaceGap`) aren't collapsed.
 
 ## Customisation (`settings.js`)
@@ -72,6 +72,7 @@ Before any book is opened, `main.js` loads a welcome message (`WELCOME_TEXT`) as
 - **Input handling.** Number inputs are parsed and clamped to the input's `min` / `max`; empty or half-typed values are ignored.
 - **Width-changing settings need no extra call.** Font, size, weight and spacing change the span widths, and the `ResizeObserver` in `display.js` re-measures and keeps the reading position.
 - **Saving.** Values are saved to `localStorage` under `lineature.settings`, and only known keys of the right type are restored. All storage access is in `try/catch`.
+- **Touch devices.** Under `@media (hover: none)` the panel is full-width at the top of the screen. It slides down to open and up to close, and dragging it upwards closes it (`enableSwipeToClose`). The drag uses touch events, not pointer events, so a swipe can be left to the browser when the panel needs to scroll instead.
 - **Uploaded fonts.** These are registered with `FontFace` under the name `LineatureCustomFont<n>` and only last for the session. A saved family with that prefix falls back to the default on the next visit.
 - **Don't style spans or `#track` directly.** Spans are recreated constantly, and the track's `transform` is rewritten every frame. Add a variable on `#reader` instead.
 

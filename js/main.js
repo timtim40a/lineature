@@ -23,11 +23,15 @@ initControls({
     playPauseButton: document.getElementById("play_pause"),
     speedInput: document.getElementById("speed"),
     spaceGapInput: document.getElementById("space_gap"),
+    menuButton: document.getElementById("menu_button"),
+    menuBar: document.getElementById("settings_wrapper"),
 });
 
 document.getElementById("file_submit").addEventListener("click", openBook);
 
 // Shown, already scrolling, until a book is opened. Each "\n" becomes the paragraph separator.
+// Devices that can't hover (phones, tablets) get their own guide: there the settings bar opens from the
+// burger menu instead of on hover. Same media query as index.html.
 const WELCOME_TEXT = [
     "Lineature is a reader that shows any book as one line of text.",
     "To start reading, move the mouse to the bottom of the screen, choose an EPUB file and press Submit.",
@@ -36,7 +40,17 @@ const WELCOME_TEXT = [
     "Font, size, colours and spacing are under Customisation settings.",
 ].join("\n");
 
-setBook(buildBookFromText([{ id: "welcome", text: WELCOME_TEXT }]));
+const WELCOME_TEXT_TOUCH = [
+    "Lineature is a reader that shows any book as one line of text.",
+    // U+FE0E after a symbol asks for the plain text glyph rather than a coloured emoji
+    "To start reading, tap the ☰︎ menu in the top-right corner, choose an EPUB file and tap Submit.",
+    "The menu also has the ▶︎ button to start and stop the text, and the speed in characters per second.",
+    "Swipe the text left to skip ahead or right to go back, or flick it to glide.",
+    "Font, size, colours and spacing are under Customisation settings; swipe that panel up to close it.",
+].join("\n");
+
+const canHover = !window.matchMedia?.("(hover: none)").matches;
+setBook(buildBookFromText([{ id: "welcome", text: canHover ? WELCOME_TEXT : WELCOME_TEXT_TOUCH }]));
 loadChunk(0);
 playIntro().then(startScrolling);
 
