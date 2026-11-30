@@ -6,10 +6,16 @@
     <title>Lineature</title>
     <style>
         /* the window the text scrolls through */
+        html, body {height: 100%;}
+        body {
+            margin: 0;
+            background: var(--reader-bg, transparent);
+        }
         #reader {
             position: relative;
             overflow: hidden;
-            height: 2em;
+            height: 100%;
+            width: 100%;
             /* customisable: js/settings.js sets these variables */
             font-family: var(--reader-font-family, serif);
             font-size: var(--reader-font-size, 2rem);
@@ -17,11 +23,34 @@
             letter-spacing: var(--reader-letter-spacing, normal);
             word-spacing: var(--reader-word-spacing, normal);
             color: var(--reader-color, inherit);
-            background: var(--reader-bg, transparent);
             /* dragging: horizontal touch drags go to js/drag.js (vertical still scrolls the page), no text selection */
             touch-action: pan-y;
             user-select: none;
             -webkit-user-select: none;
+        }
+        #settings_wrapper:hover{
+            opacity: initial;
+        }
+        #settings_wrapper{
+            position: absolute;
+            bottom: 0;
+            /* left + right with no width: spans the window, padding included, so it can't overflow */
+            left: 0;
+            right: 0;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            background: #dddddd;
+            padding: 1vh;
+            opacity: 0;
+            transition: ease-in-out 300ms;
+        }
+
+        #settings {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            gap: 1vw;
         }
         /* one long line holding the chunk spans; moved with transform by js/display.js */
         #track {
@@ -39,26 +68,31 @@
             flex: none;
             white-space: pre;
         }
+
+        #customisation_panel {
+            position: absolute;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: fit-content;
+            background: #dddddd;
+            box-shadow: 10px #bbbbbb;
+            padding: 1vh;
+            margin: 1vh;
+        }
+        /* the display: flex above would otherwise override the hidden attribute */
+        #customisation_panel[hidden] {
+            display: none;
+        }
     </style>
 </head>
 <body>
-    <form>
-    <input type="file" id="file_input" accept="application/epub+zip, application/x-fictionbook+xml, text/plain">
-    </input>
-    <button type="submit" id="file_submit">
-        Submit
-    </button>
-    </form>
-    <label for="space_gap">Space gap after a chapter:</label>
-    <input type="number" id="space_gap" min="0" step="1" value="0">
-    <button type="button" id="play_pause">Play</button>
-    <label for="speed">Speed (characters/second):</label>
-    <input type="number" id="speed" min="1" step="1" value="15">
-
+    
     <!-- every [data-setting] input is bound by js/settings.js; values are saved between visits -->
-    <fieldset id="settings">
-        <legend>Reader</legend>
-
+    <!-- opened and closed by #customisation_button -->
+    <div id="customisation_panel" hidden>
+        <span>Customisation settings</span>
+        
         <label for="setting_font_family">Font:</label>
         <select id="setting_font_family" data-setting="fontFamily">
             <option value="serif">Serif</option>
@@ -71,36 +105,54 @@
             <option value="&quot;Trebuchet MS&quot;, sans-serif">Trebuchet MS</option>
             <option value="&quot;Courier New&quot;, monospace">Courier New</option>
         </select>
-
+        
         <label for="font_file">Use your own font:</label>
         <input type="file" id="font_file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2">
-
+        
         <label for="setting_font_size">Size (px):</label>
         <input type="number" id="setting_font_size" data-setting="fontSize" min="8" max="200" step="1">
-
+        
         <label for="setting_font_weight">Weight:</label>
         <input type="number" id="setting_font_weight" data-setting="fontWeight" min="100" max="900" step="100">
-
+        
         <label for="setting_letter_spacing">Letter spacing (em):</label>
         <input type="number" id="setting_letter_spacing" data-setting="letterSpacing" min="-0.2" max="1" step="0.01">
-
+        
         <label for="setting_word_spacing">Word spacing (em):</label>
         <input type="number" id="setting_word_spacing" data-setting="wordSpacing" min="-0.5" max="3" step="0.05">
-
+        
         <label for="setting_text_color">Text colour:</label>
         <input type="color" id="setting_text_color" data-setting="textColor">
-
+        
         <label for="setting_background_color">Background:</label>
         <input type="color" id="setting_background_color" data-setting="backgroundColor">
-
+        
         <label for="setting_paragraph_separator">Paragraph separator:</label>
         <input type="text" id="setting_paragraph_separator" data-setting="paragraphSeparator">
-
+        
         <button type="button" id="reset_settings">Reset</button>
-    </fieldset>
+    </div>
     <div id="reader">
         <div id="track"></div>
     </div>
-    <script src="js/main.js" type="module"></script>
+    <div id="settings_wrapper">
+        <form>
+            <input type="file" id="file_input" accept="application/epub+zip, application/x-fictionbook+xml, text/plain">
+            </input>
+            <button type="submit" id="file_submit">
+                Submit
+            </button>
+        </form>
+        <hr>
+        <div id="settings">
+            <label for="space_gap">Space gap after a chapter:</label>
+            <input type="number" id="space_gap" min="0" step="1" value="0">
+            <button type="button" id="play_pause">Play</button>
+            <label for="speed">Speed (characters/second):</label>
+            <input type="number" id="speed" min="1" step="1" value="15">
+            <button type="button" id="customisation_button" aria-controls="customisation_panel" aria-expanded="false">Customisation settings</button>
+            <script src="js/main.js" type="module"></script>
+        </div>
+    </div>
 </body>
 </html>

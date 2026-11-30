@@ -1,7 +1,8 @@
 // Reader customisation: font, size, spacing, colours and the paragraph separator.
 //
 // Every setting is listed in SETTINGS. Most become a CSS custom property on the reader element
-// (index.html uses them with var()); the rest call a function. Any element with
+// (or on <html> with onRoot: true, for variables used outside the reader; index.html uses them
+// with var()); the rest call a function. Any element with
 // data-setting="<key>" inside the settings container is bound to that setting automatically,
 // so adding a control is: add an entry here + add an input with that data-setting.
 // Values are saved to localStorage and restored on the next visit.
@@ -21,7 +22,8 @@ const SETTINGS = {
     letterSpacing:      { default: 0,         cssVar: "--reader-letter-spacing", unit: "em", number: true },
     wordSpacing:        { default: 0,         cssVar: "--reader-word-spacing", unit: "em", number: true },
     textColor:          { default: "#000000", cssVar: "--reader-color" },
-    backgroundColor:    { default: "#ffffff", cssVar: "--reader-bg" },
+    // set on <html> rather than the reader: CSS variables only inherit downwards, and body uses this one
+    backgroundColor:    { default: "#ffffff", cssVar: "--reader-bg", onRoot: true },
     paragraphSeparator: { default: "  ¶  ",   apply: setParagraphSeparator },
 };
 
@@ -32,8 +34,8 @@ let customFontCount = 0;
 
 // reader: the element the CSS variables are set on
 // container: the element holding the [data-setting] inputs
-// fontFileInput / resetButton: optional
-export function initSettings({ reader: readerEl, container, fontFileInput, resetButton }) {
+// fontFileInput / resetButton / toggleButton: optional; toggleButton shows and hides the container
+export function initSettings({ reader: readerEl, container, fontFileInput, resetButton, toggleButton }) {
     reader = readerEl;
     values = { ...getDefaults(), ...loadSaved() };
 
@@ -54,6 +56,21 @@ export function initSettings({ reader: readerEl, container, fontFileInput, reset
 
     fontFileInput?.addEventListener("change", () => loadCustomFont(fontFileInput));
     resetButton?.addEventListener("click", resetSettings);
+    if (toggleButton) {
+        const setOpen = (open) => {
+            container.hidden = !open;
+            toggleButton.setAttribute("aria-expanded", String(open));
+        };
+        toggleButton.addEventListener("click", () => setOpen(container.hidden));
+
+        // pressing anywhere outside the panel closes it; the toggle button is left to its own handler,
+        // otherwise this would close the panel and the button's click would reopen it straight away
+        document.addEventListener("pointerdown", (event) => {
+            if (container.hidden) return;
+            if (container.contains(event.target) || toggleButton.contains(event.target)) return;
+            setOpen(false);
+        });
+    }
 }
 
 export function getSetting(key) {
@@ -94,7 +111,10 @@ function handleInput(key, input) {
 function applySetting(key) {
     const def = SETTINGS[key];
     const value = values[key];
-    if (def.cssVar) reader.style.setProperty(def.cssVar, def.unit ? `${value}${def.unit}` : String(value));
+    if (def.cssVar) {
+        const target = def.onRoot ? document.documentElement : reader;
+        target.style.setProperty(def.cssVar, def.unit ? `${value}${def.unit}` : String(value));
+    }
     if (def.apply) def.apply(value);
 }
 

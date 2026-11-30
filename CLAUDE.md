@@ -50,6 +50,8 @@ Modules export their state as live `let` bindings. Importers always see the curr
 7. `book.chunks` is one flat list for the whole book: chapter 0's chunks, then chapter 1's, and so on. Each entry is `{ chapter, start, end }`, a byte range in that chapter's bytes. `book.chapterStarts[i]` is the index of chapter `i`'s first chunk.
 8. `main.js` calls `setBook`, then `loadChunk(0)`.
 
+Before any book is opened, `main.js` loads a welcome message (`WELCOME_TEXT`) as a one-chapter book through `buildBookFromText`, which takes plain text instead of XHTML but uses the same chunking. That book starts scrolling on page load, and `openBook` stops playback before swapping in the real book.
+
 ## Scrolling display (`display.js`)
 
 - **Layout.** The text runs along a single line in `#reader`. `#track` holds one `<span class="chunk">` per chunk for a run of consecutive chunks, and is moved with `translateX`.
@@ -65,8 +67,8 @@ Modules export their state as live `let` bindings. Importers always see the curr
 
 ## Customisation (`settings.js`)
 
-- **One schema.** `SETTINGS` lists every option with its default. Most map to a CSS custom property set on `#reader` (`--reader-font-size` and so on), which the `#reader` rule in `index.html` uses with `var()`. Others have an `apply` function, like the paragraph separator.
-- **Generic binding.** Any element with `data-setting="<key>"` inside `#settings` is bound automatically. Adding an option means adding a `SETTINGS` entry plus an input with that `data-setting`; no new handler is needed.
+- **One schema.** `SETTINGS` lists every option with its default. Most map to a CSS custom property set on `#reader` (`--reader-font-size` and so on), which the `#reader` rule in `index.html` uses with `var()`. A variable used outside `#reader` (`--reader-bg`, used by `body`) has `onRoot: true` and is set on `<html>` instead, because CSS variables only inherit downwards. Others have an `apply` function, like the paragraph separator.
+- **Generic binding.** Any element with `data-setting="<key>"` inside `#customisation_panel` is bound automatically. Adding an option means adding a `SETTINGS` entry plus an input with that `data-setting`; no new handler is needed.
 - **Input handling.** Number inputs are parsed and clamped to the input's `min` / `max`; empty or half-typed values are ignored.
 - **Width-changing settings need no extra call.** Font, size, weight and spacing change the span widths, and the `ResizeObserver` in `display.js` re-measures and keeps the reading position.
 - **Saving.** Values are saved to `localStorage` under `lineature.settings`, and only known keys of the right type are restored. All storage access is in `try/catch`.

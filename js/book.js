@@ -17,11 +17,24 @@ const BLOCK_TAGS = "p, div, h1, h2, h3, h4, h5, h6, li, blockquote, pre, section
 //   chunks[n]     = { chapter, start, end }  -> byte range inside chapters[chapter].bytes
 //   chapterStarts = [firstChunk of chapter 0, of chapter 1, ...]  (index into chunks)
 export function buildBook(textFiles) {
+    return chunkChapters(textFiles.map(({ id, path, bytes }) => ({
+        id, path, text: extractText(utf8decoder.decode(bytes)),
+    })));
+}
+
+// Same result as buildBook, from plain text that needs no markup stripping
+// (used for the built-in welcome message). Each "\n" is a paragraph break.
+//   chapters = [{ id, text }, ...]
+export function buildBookFromText(chapters) {
+    return chunkChapters(chapters.map(({ id, text }) => ({ id, path: null, text })));
+}
+
+// Encodes each chapter's text and splits it into chunks; chapters with no text are skipped
+function chunkChapters(chapterTexts) {
     const chapters = [];
     const chunks = [];
 
-    for (const { id, path, bytes: xhtmlBytes } of textFiles) {
-        const text = extractText(utf8decoder.decode(xhtmlBytes));
+    for (const { id, path, text } of chapterTexts) {
         if (!text) continue;
 
         const bytes = utf8encoder.encode(text);
