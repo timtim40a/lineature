@@ -2,7 +2,7 @@
 //
 // Every setting is listed in SETTINGS. Most become a CSS custom property on the reader element
 // (or on <html> with onRoot: true, for variables used outside the reader; index.html uses them
-// with var()); the rest call a function. Any element with
+// with var()); the rest call a function, and a setting can do both. Any element with
 // data-setting="<key>" inside the settings container is bound to that setting automatically,
 // so adding a control is: add an entry here + add an input with that data-setting.
 // Values are saved to localStorage and restored on the next visit.
@@ -15,17 +15,28 @@ import { setParagraphSeparator } from "./display.js";
 const STORAGE_KEY = "lineature.settings";
 const CUSTOM_FONT_PREFIX = "LineatureCustomFont"; // font-family names given to uploaded fonts
 
+// onRoot: set on <html> rather than the reader, because the whole page uses it (the settings bar and
+// panel share the reader's font and colours); CSS variables only inherit downwards
 const SETTINGS = {
-    fontFamily:         { default: "serif",   cssVar: "--reader-font-family" },
+    fontFamily:         { default: "serif",   cssVar: "--reader-font-family", onRoot: true },
     fontSize:           { default: 32,        cssVar: "--reader-font-size", unit: "px", number: true },
     fontWeight:         { default: 400,       cssVar: "--reader-font-weight", number: true },
     letterSpacing:      { default: 0,         cssVar: "--reader-letter-spacing", unit: "em", number: true },
     wordSpacing:        { default: 0,         cssVar: "--reader-word-spacing", unit: "em", number: true },
-    textColor:          { default: "#000000", cssVar: "--reader-color" },
-    // set on <html> rather than the reader: CSS variables only inherit downwards, and body uses this one
-    backgroundColor:    { default: "#ffffff", cssVar: "--reader-bg", onRoot: true },
+    textColor:          { default: "#000000", cssVar: "--reader-color", onRoot: true },
+    backgroundColor:    { default: "#ffffff", cssVar: "--reader-bg", onRoot: true, apply: setColorScheme },
     paragraphSeparator: { default: "  ¶  ",   apply: setParagraphSeparator },
 };
+
+// Native controls (number inputs, dropdowns) are drawn by the browser; color-scheme makes them
+// light or dark to match the background instead of staying white on a dark page
+function setColorScheme(background) {
+    const match = /^#([0-9a-f]{6})$/i.exec(background);
+    if (!match) return;
+    const n = parseInt(match[1], 16);
+    const brightness = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+    document.documentElement.style.colorScheme = brightness < 0.5 ? "dark" : "light";
+}
 
 let reader = null;
 let values = {};

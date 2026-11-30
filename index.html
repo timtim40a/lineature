@@ -5,11 +5,45 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lineature</title>
     <style>
-        /* the window the text scrolls through */
+        /* Shared look: the font, text colour and background chosen in the customisation panel are set on
+           <html> by js/settings.js, so the settings bar and panel follow them as well as the reader.
+           Size, weight and spacing stay reader-only. The tints are the text colour mixed into the
+           background, so they suit any pair of colours, light or dark. */
+        :root {
+            --ui-text: var(--reader-color, #000000);
+            --ui-bg: var(--reader-bg, #ffffff);
+            --ui-tint-10: color-mix(in srgb, var(--ui-text) 10%, var(--ui-bg));
+            --ui-tint-20: color-mix(in srgb, var(--ui-text) 20%, var(--ui-bg));
+            --ui-border: 1px solid var(--ui-text);
+            --ui-radius: 3px;
+        }
         html, body {height: 100%;}
         body {
             margin: 0;
-            background: var(--reader-bg, transparent);
+            background: var(--ui-bg);
+            color: var(--ui-text);
+            font-family: var(--reader-font-family, serif);
+        }
+        /* form controls don't inherit the page font by default */
+        button, input, select {
+            font-family: inherit;
+        }
+        /* buttons, including the file inputs' "Choose file" buttons */
+        button, ::file-selector-button {
+            color: var(--ui-text);
+            background: transparent;
+            border: var(--ui-border);
+            border-radius: var(--ui-radius);
+            padding: 0.2em 0.6em;
+            cursor: pointer;
+        }
+        button:hover, ::file-selector-button:hover {
+            background: var(--ui-tint-20);
+        }
+        /* the play/pause symbols; a bit larger than the labels around them */
+        #play_pause {
+            min-width: 2.5em;
+            font-size: 1.1em;
         }
         #reader {
             position: relative;
@@ -41,10 +75,17 @@
             z-index: 1;
             display: flex;
             flex-direction: column;
-            background: #dddddd;
+            background: var(--ui-tint-10);
+            border: var(--ui-border);
+            border-radius: var(--ui-radius);
             padding: 1vh;
             opacity: 0;
             transition: ease-in-out 300ms;
+        }
+        #settings_wrapper hr {
+            width: 100%;
+            border: none;
+            border-top: var(--ui-border);
         }
 
         #settings {
@@ -69,27 +110,61 @@
             flex: none;
             white-space: pre;
         }
-        #colours {
+        /* the two colours share a row: text colour in the first column, background in the second,
+           each as one cell holding its label and input */
+        #colours .customisation_entry {
             display: flex;
-            flex-direction: row;
+            align-items: center;
             gap: 1vh;
         }
 
         #customisation_panel {
             position: absolute;
             z-index: 1;
-            display: flex;
-            flex-direction: column;
+            /* two columns: labels on the left, inputs on the right */
+            display: grid;
+            grid-template-columns: auto auto;
+            align-items: center;
             max-width: fit-content;
-            background: #dddddd;
-            box-shadow: 10px #bbbbbb;
-            padding: 1vh;
+            background: var(--ui-tint-10);
+            border: var(--ui-border);
+            border-radius: var(--ui-radius);
+            padding: 1vh 0; /* horizontal padding is on the rows, so the stripes reach the edges */
             margin: 1vh;
-            gap: 1vh;
+            gap: 0 1vh;
         }
-        /* the display: flex above would otherwise override the hidden attribute */
+        /* each row (a .customisation_entry, or #colours) spans both columns; subgrid keeps its
+           label and input on the panel's columns, so every row lines up */
+        #customisation_panel > div {
+            display: grid;
+            grid-column: 1 / -1;
+            grid-template-columns: subgrid;
+            align-items: center;
+            padding: 0.5vh 1vh;
+        }
+        /* alternating rows: 20% of the text colour on odd rows, 10% (the panel's own tint) on even rows */
+        #customisation_panel > div:nth-of-type(odd) {
+            background: var(--ui-tint-20);
+        }
+        /* the heading and the Reset button span both columns */
+        #customisation_panel > span,
+        #reset_settings {
+            grid-column: 1 / -1;
+            margin: 0.5vh 1vh;
+        }
+        /* the display: grid above would otherwise override the hidden attribute */
         #customisation_panel[hidden] {
             display: none;
+        }
+        /* Reset keeps fixed colours, so it stays readable even if the text and background colours are
+           set the same: it's the way back from an unreadable choice */
+        #reset_settings {
+            color: #000000;
+            background: #ffffff;
+            border-color: #000000;
+        }
+        #reset_settings:hover {
+            background: #dddddd;
         }
 
         /* intro sequence, run by playIntro in js/main.js once the page has painted:
@@ -128,7 +203,7 @@
     <!-- opened and closed by #customisation_button -->
     <div id="customisation_panel" hidden>
         <span>Customisation settings</span>
-        <div class="customisation_entry"><br>
+        <div class="customisation_entry">
         <label for="setting_font_family">Font:</label>
         <select id="setting_font_family" data-setting="fontFamily">
             <option value="serif">Serif</option>
@@ -193,7 +268,7 @@
         <div id="settings">
             <label for="space_gap">Space gap after a chapter:</label>
             <input type="number" id="space_gap" min="0" step="1" value="0">
-            <button type="button" id="play_pause">Play</button>
+            <button type="button" id="play_pause" aria-label="Play" title="Play (spacebar)">&#x25B6;&#xFE0E;</button>
             <label for="speed">Speed (characters/second):</label>
             <input type="number" id="speed" min="1" step="1" value="15">
             <button type="button" id="customisation_button" aria-controls="customisation_panel" aria-expanded="false">Customisation settings</button>

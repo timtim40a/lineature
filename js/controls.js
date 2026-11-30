@@ -6,8 +6,12 @@ import { onPlayStateChange, togglePlayPause, setScrollSpeed, refreshDisplay } fr
 export function initControls({ playPauseButton, speedInput, spaceGapInput }) {
     // play/pause button; its label follows the playback state (also when the book ends)
     playPauseButton.addEventListener("click", togglePlayPause);
+    // shown as a symbol; U+FE0E asks for the plain text glyph rather than a coloured emoji
     onPlayStateChange((playing) => {
-        playPauseButton.textContent = playing ? "Pause" : "Play";
+        playPauseButton.textContent = playing ? "⏸︎" : "▶︎";
+        const label = playing ? "Pause" : "Play";
+        playPauseButton.setAttribute("aria-label", label);
+        playPauseButton.title = `${label} (spacebar)`;
     });
 
     // Spacebar toggles play/pause, but only when nothing is focused, so typing in inputs and
